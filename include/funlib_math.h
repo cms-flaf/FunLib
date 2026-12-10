@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include "Math/SpecFunc.h"
+#include "xsf/cephes/hyp2f1.h"
 #include "TMath.h"
 
 namespace funlib {
@@ -48,25 +49,12 @@ inline double hyp1f1(double a, double b, double z) {
     return ROOT::Math::conf_hyperg(a, b, z);
 }
 
-// Gauss hypergeometric 2F1(a,b;c;z), reproducing scipy.special.hyp2f1.
-// ROOT::Math::hyperg (GSL) has a restricted domain; this series with a Pfaff
-// transformation converges over z <= 0 (the H->mumu usage, z = -x/x0 < 0).
-inline double hyp2f1_series(double a, double b, double c, double z) {
-    double term = 1.0, sum = 1.0;
-    for (int n = 0; n < 4000; n++) {
-        term *= (a + n) * (b + n) / ((c + n) * (n + 1)) * z;
-        sum += term;
-        if (n > 3 && std::fabs(term) < 1e-17 * std::fabs(sum)) break;
-    }
-    return sum;
-}
+// Gauss hypergeometric 2F1(a,b;c;z): SciPy's Cephes routine (include/xsf/, copied unmodified from
+// SciPy 1.15.3), the one scipy.special.hyp2f1 runs for real arguments, so fn.h reproduces fn.py.
+// A plain (Pfaff-transformed) power series cancels catastrophically at z ~ -1 for large |b| or
+// |c - b| (percent-level bin-to-bin jitter at b ~ 38).
 inline double hyp2f1(double a, double b, double c, double z) {
-    if (z < 0.0) {
-        // Pfaff: 2F1(a,b;c;z) = (1-z)^{-a} 2F1(a, c-b; c; z/(z-1)), |z/(z-1)|<1.
-        double w = z / (z - 1.0);
-        return std::pow(1.0 - z, -a) * hyp2f1_series(a, c - b, c, w);
-    }
-    return hyp2f1_series(a, b, c, z);
+    return xsf::cephes::hyp2f1(a, b, c, z);
 }
 
 // Tricomi confluent hypergeometric U(a,b,z).

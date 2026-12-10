@@ -91,6 +91,8 @@ def _uptodate():
                 srcs.append(os.path.join(root, f))
     for f in ("funlib_base.h", "funlib_math.h", "funlib_registry.h", "funlib_all.h"):
         srcs.append(os.path.join(_INC, f))
+    for root, _, files in os.walk(os.path.join(_INC, "xsf")):
+        srcs += [os.path.join(root, f) for f in files if f.endswith(".h")]
     return all(os.path.getmtime(s) < lib_m for s in srcs if os.path.isfile(s))
 
 
